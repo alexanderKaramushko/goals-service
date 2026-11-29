@@ -91,7 +91,7 @@ describe('TargetsService', () => {
     const payload = {
       userId: 'user-1',
       userTimezone: 'Europe/Moscow',
-      paginationCursor: null,
+      cursor: undefined,
       limit: 10,
     };
 
@@ -103,14 +103,19 @@ describe('TargetsService', () => {
 
       expect(getAllByUserIdWithStepsAndRewards).toHaveBeenCalledWith({
         userId: payload.userId,
-        cursorSettings: null,
-        pageSettings: { limit: payload.limit },
+        cursor: undefined,
+        limit: payload.limit,
       });
     });
 
-    it('считает пустую строку отсутствием курсора', async () => {
+    it('передает разобранный курсор в репозиторий', async () => {
+      const cursor = {
+        id: 42,
+        createdAt: '2026-11-28T15:23:00+01:00',
+      };
+
       await expect(
-        service.getAllByUserId({ ...payload, paginationCursor: '' }),
+        service.getAllByUserId({ ...payload, cursor }),
       ).resolves.toEqual({
         pages: [],
         pageInfo: { hasNextPage: false, paginationCursor: null },
@@ -118,21 +123,10 @@ describe('TargetsService', () => {
 
       expect(getAllByUserIdWithStepsAndRewards).toHaveBeenCalledWith({
         userId: payload.userId,
-        cursorSettings: null,
-        pageSettings: { limit: payload.limit },
+        cursor,
+        limit: payload.limit,
       });
     });
-
-    it.each(['{}', btoa('invalid json')])(
-      'отклоняет курсор с некорректной кодировкой или JSON: %s',
-      async (paginationCursor) => {
-        await expect(
-          service.getAllByUserId({ ...payload, paginationCursor }),
-        ).rejects.toBeInstanceOf(BadRequestException);
-
-        expect(getAllByUserIdWithStepsAndRewards).not.toHaveBeenCalled();
-      },
-    );
 
     it('мапит вложенные шаги и награды в типы сервиса targets', () => {
       const targetRaw: TargetRawWithStepsAndRewards = {

@@ -16,7 +16,7 @@ import {
   DeleteTargetRepositoryPayload,
   GetAllTargetsWithStepsAndRewardsPayload,
 } from 'src/modules/targets/targets.repository.types';
-import { CursorPagePayload } from 'src/types';
+import { PaginationCursorOutput } from 'src/pipes/cursor-pagination/types';
 
 @Injectable()
 export class TargetsRepository {
@@ -54,7 +54,9 @@ export class TargetsRepository {
   }
 
   async getAllByUserIdWithStepsAndRewards(
-    payload: CursorPagePayload<GetAllTargetsWithStepsAndRewardsPayload>,
+    payload: GetAllTargetsWithStepsAndRewardsPayload & {
+      cursor: PaginationCursorOutput;
+    },
   ): Promise<TargetRawWithStepsAndRewards[]> {
     return this.dbService.query(
       `
@@ -117,9 +119,9 @@ export class TargetsRepository {
       `,
       [
         payload.userId,
-        payload.cursorSettings?.createdAt ?? null,
-        payload.cursorSettings?.id ?? null,
-        payload.pageSettings.limit,
+        payload.cursor?.createdAt ?? null,
+        payload?.cursor?.id ?? null,
+        payload.limit,
       ],
     );
   }

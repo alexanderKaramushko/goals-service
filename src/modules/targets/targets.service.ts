@@ -30,11 +30,8 @@ import { TargetWasNotActivatedException } from './exceptions/target-was-not-acti
 import { TargetHasOutdatedStepsException } from './exceptions/target-has-outdated-steps.exception';
 import type { EnvironmentVariables } from 'src/infra/config/config.module';
 import { canAssignReward } from './domain/can-assign-reward';
-import {
-  ClientCursorPagePayload,
-  CursorPagePayload,
-  CursorPageResponse,
-} from 'src/types';
+import { type PaginationCursorOutput } from 'src/pipes/cursor-pagination/types';
+import { CursorPageResponse } from 'src/types';
 
 @Injectable()
 export class TargetsService {
@@ -78,26 +75,15 @@ export class TargetsService {
   }
 
   async getAllByUserId(
-    payload: ClientCursorPagePayload<GetTargetsPayload>,
+    payload: GetTargetsPayload & { cursor: PaginationCursorOutput },
   ): Promise<CursorPageResponse<TargetListItem[]>> {
-    let cursorSettings: CursorPagePayload<GetTargetsPayload>['cursorSettings'] =
-      null;
-
-    if (payload.paginationCursor) {
-      try {
-        cursorSettings = JSON.parse(atob(payload.paginationCursor));
-      } catch {
-        throw new BadRequestException('Неправильный формат курсора');
-      }
-    }
+    const { cursor, limit } = payload;
 
     const targets =
       await this.targetsRepository.getAllByUserIdWithStepsAndRewards({
         userId: payload.userId,
-        cursorSettings,
-        pageSettings: {
-          limit: payload.limit,
-        },
+        cursor,
+        limit,
       });
 
     const lastTarget = targets[targets.length - 1];
@@ -117,13 +103,11 @@ export class TargetsService {
         nextTargets =
           await this.targetsRepository.getAllByUserIdWithStepsAndRewards({
             userId: payload.userId,
-            cursorSettings: {
+            cursor: {
               createdAt: lastTarget.created_at,
               id: lastTarget.id,
             },
-            pageSettings: {
-              limit: 1,
-            },
+            limit: 1,
           });
         // eslint-disable-next-line no-empty
       } catch {}

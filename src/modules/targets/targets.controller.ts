@@ -20,7 +20,6 @@ import {
   CreatedTargetResponseDto,
   CreateTargetDto,
   DeletedTargetResponseDto,
-  PaginationQueryDto,
   TargetsResponseDto,
 } from 'src/modules/targets/targets.dto';
 import { TargetsService } from 'src/modules/targets/targets.service';
@@ -35,7 +34,9 @@ import {
 } from '@nestjs/swagger';
 import { TimezoneInterceptor } from 'src/interceptors/timezone/timezone.interceptor';
 import { CurrentUser } from '../users/users.types';
+import { type PaginationCursorOutput } from 'src/pipes/cursor-pagination/types';
 import { CursorPageResponse } from 'src/types';
+import { CursorPaginationPipe } from 'src/pipes/cursor-pagination/cursor-pagination.pipe';
 
 @UseGuards(AuthGuard)
 @UseInterceptors(TimezoneInterceptor)
@@ -69,13 +70,14 @@ export class TargetsController {
   @Get('get-all-own')
   getAllOwn(
     @Request() request: ExpressRequest,
-    @Query() paginationQuery: PaginationQueryDto,
+    @Query(new CursorPaginationPipe()) paginationCursor: PaginationCursorOutput,
+    @Query('limit', ParseIntPipe) limit: number | undefined,
   ): Promise<CursorPageResponse<TargetsResponseDto[]>> {
     return this.targetsService.getAllByUserId({
       userId: request.user?.id as string,
       userTimezone: request.userTimezone as string,
-      paginationCursor: paginationQuery.paginationCursor ?? null,
-      limit: +(paginationQuery.limit ?? 10),
+      cursor: paginationCursor,
+      limit: limit ?? 10,
     });
   }
 
