@@ -116,6 +116,7 @@ export class TargetsRepository {
             '[]'::json
           ) AS rewards
         FROM cursor_targets t
+        ORDER BY t.created_at DESC, t.id DESC
       `,
       [
         payload.userId,
