@@ -5,6 +5,7 @@ import {
   NestInterceptor,
   ExecutionContext,
   InjectionToken,
+  ConsoleLogger,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { of } from 'rxjs';
@@ -39,7 +40,7 @@ export async function createTestingApp(
 
   const module = Test.createTestingModule({
     imports: [AppConfigModule, ...modules],
-  });
+  }).setLogger(new ConsoleLogger({ logLevels: [] }));
 
   [
     ...(useRealDbService

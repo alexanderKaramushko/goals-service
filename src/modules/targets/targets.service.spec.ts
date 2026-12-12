@@ -1,3 +1,4 @@
+import { createTestingModule } from 'src/helpers/create-testing-module';
 import { TargetsService } from 'src/modules/targets/targets.service';
 import { TargetsRepository } from 'src/modules/targets/targets.repository';
 
@@ -11,7 +12,6 @@ import { DbService } from 'src/modules/db/db.service';
 import { ConfigService } from '@nestjs/config';
 import { CreateTargetPayload } from './targets.service.types';
 import { RewardType } from 'src/modules/rewards/rewards.types';
-import type { EnvironmentVariables } from 'src/infra/config/config.module';
 
 describe('TargetsService', () => {
   let service: TargetsService;
@@ -25,19 +25,20 @@ describe('TargetsService', () => {
     jest.useRealTimers();
   });
 
-  beforeEach(() => {
-    service = new TargetsService(
-      {
-        createTarget: () => [],
-        getAllByUserId: () => [],
-      } as unknown as TargetsRepository,
-      {
-        getPoolClient: () => {},
-      } as DbService,
-      {
-        getOrThrow: () => 20,
-      } as unknown as ConfigService<EnvironmentVariables, true>,
-    );
+  beforeEach(async () => {
+    const module = await createTestingModule({
+      providers: [
+        TargetsService,
+        {
+          provide: TargetsRepository,
+          useValue: { createTarget: () => [], getAllByUserId: () => [] },
+        },
+        { provide: DbService, useValue: { getPoolClient: () => {} } },
+        { provide: ConfigService, useValue: { getOrThrow: () => 20 } },
+      ],
+    }).compile();
+
+    service = module.get(TargetsService);
   });
 
   it('сервис создается', () => {

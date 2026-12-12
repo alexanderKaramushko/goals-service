@@ -1,3 +1,4 @@
+import { createTestingModule } from 'src/helpers/create-testing-module';
 import { StepsService } from 'src/modules/steps/steps.service';
 import { StepsRepository } from 'src/modules/steps/steps.repository';
 import { DbService } from 'src/modules/db/db.service';
@@ -18,17 +19,23 @@ describe('StepsService', () => {
     jest.useRealTimers();
   });
 
-  beforeEach(() => {
-    service = new StepsService(
-      {
-        findByTargetIdAndShouldBeCompletedAt: () => [],
-        createStep: () => [],
-        getAllByTargetId: () => [],
-      } as unknown as StepsRepository,
-      {
-        getPoolClient: () => {},
-      } as DbService,
-    );
+  beforeEach(async () => {
+    const module = await createTestingModule({
+      providers: [
+        StepsService,
+        {
+          provide: StepsRepository,
+          useValue: {
+            findByTargetIdAndShouldBeCompletedAt: () => [],
+            createStep: () => [],
+            getAllByTargetId: () => [],
+          },
+        },
+        { provide: DbService, useValue: { getPoolClient: () => {} } },
+      ],
+    }).compile();
+
+    service = module.get(StepsService);
   });
 
   it('сервис создается', () => {

@@ -1,3 +1,4 @@
+import { createTestingModule } from 'src/helpers/create-testing-module';
 import { RewardsService } from 'src/modules/rewards/rewards.service';
 import { RewardsRepository } from 'src/modules/rewards/rewards.repository';
 import { RewardType } from './rewards.types';
@@ -7,16 +8,22 @@ import { TargetsRepository } from 'src/modules/targets/targets.repository';
 describe('RewardsService', () => {
   let service: RewardsService;
 
-  beforeEach(() => {
-    service = new RewardsService(
-      {
-        createRewardOnTarget: () => Promise.resolve({} as never),
-      } as unknown as RewardsRepository,
-      {} as TargetsRepository,
-      {
-        getPoolClient: () => {},
-      } as DbService,
-    );
+  beforeEach(async () => {
+    const module = await createTestingModule({
+      providers: [
+        RewardsService,
+        {
+          provide: RewardsRepository,
+          useValue: {
+            createRewardOnTarget: () => Promise.resolve({} as never),
+          },
+        },
+        { provide: TargetsRepository, useValue: {} },
+        { provide: DbService, useValue: { getPoolClient: () => {} } },
+      ],
+    }).compile();
+
+    service = module.get(RewardsService);
   });
 
   it('сервис создается', () => {

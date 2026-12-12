@@ -1,10 +1,18 @@
-import { InjectionToken, type ModuleMetadata } from '@nestjs/common';
+import {
+  ConsoleLogger,
+  InjectionToken,
+  type ModuleMetadata,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { MockMetadata, ModuleMocker } from 'jest-mock';
 
 const moduleMocker = new ModuleMocker(global);
 
-export function mockToken(token: InjectionToken) {
+export function mockToken(token?: InjectionToken) {
+  if (token === undefined) {
+    return undefined;
+  }
+
   const mockMetadata = moduleMocker.getMetadata(token) as MockMetadata<
     any,
     any
@@ -23,5 +31,7 @@ export function mockToken(token: InjectionToken) {
  * Для точечного мокирования можно перезаписать useMocker на уровне теста.
  */
 export function createTestingModule(moduleMetadata: ModuleMetadata = {}) {
-  return Test.createTestingModule(moduleMetadata).useMocker(mockToken);
+  return Test.createTestingModule(moduleMetadata)
+    .setLogger(new ConsoleLogger({ logLevels: [] }))
+    .useMocker(mockToken);
 }

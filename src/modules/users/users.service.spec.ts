@@ -1,13 +1,19 @@
+import { createTestingModule } from 'src/helpers/create-testing-module';
 import { UsersService } from 'src/modules/users/users.service';
 import { UsersRepository } from 'src/modules/users/users.repository';
 
 describe('UsersService', () => {
   let service: UsersService;
 
-  beforeEach(() => {
-    service = new UsersService({
-      createUser: () => [],
-    } as unknown as UsersRepository);
+  beforeEach(async () => {
+    const module = await createTestingModule({
+      providers: [
+        UsersService,
+        { provide: UsersRepository, useValue: { createUser: () => [] } },
+      ],
+    }).compile();
+
+    service = module.get(UsersService);
   });
 
   it('сервис вызывается', () => {
