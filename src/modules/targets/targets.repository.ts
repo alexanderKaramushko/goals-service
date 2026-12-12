@@ -16,6 +16,7 @@ import {
   DeleteTargetRepositoryPayload,
   GetAllTargetsWithStepsAndRewardsPayload,
 } from 'src/modules/targets/targets.repository.types';
+import { PaginationCursorOutput } from 'src/pipes/cursor-pagination/types';
 
 @Injectable()
 export class TargetsRepository {
@@ -53,10 +54,19 @@ export class TargetsRepository {
   }
 
   async getAllByUserIdWithStepsAndRewards(
-    payload: GetAllTargetsWithStepsAndRewardsPayload,
+    payload: GetAllTargetsWithStepsAndRewardsPayload & {
+      cursor: PaginationCursorOutput;
+    },
   ): Promise<TargetRawWithStepsAndRewards[]> {
     return this.dbService.query(
       `
+        WITH cursor_targets AS (
+          SELECT * FROM targets t
+          WHERE t.user_id = $1
+            AND (($2::timestamptz IS NULL OR $3::integer IS NULL) OR (t.created_at < $2 OR (t.created_at = $2 AND t.id < $3::integer)))
+          ORDER BY t.created_at DESC, t.id DESC
+          LIMIT $4
+        )
         SELECT
           t.id,
           t.user_id,
@@ -66,7 +76,7 @@ export class TargetsRepository {
           t.should_be_completed_at::text AS should_be_completed_at,
           t.completed_at::text AS completed_at,
           t.cancelled_at,
-          t.created_at,
+          t.created_at::text as created_at,
           t.updated_at,
           t.result_comment,
           t.can_assign_reward,
@@ -105,10 +115,16 @@ export class TargetsRepository {
             ),
             '[]'::json
           ) AS rewards
-        FROM targets t
-        WHERE t.user_id = $1
+        FROM cursor_targets t
+        ORDER BY t.created_at DESC, t.id DESC
+        LIMIT $4
       `,
-      [payload.userId],
+      [
+        payload.userId,
+        payload.cursor?.createdAt ?? null,
+        payload?.cursor?.id ?? null,
+        payload.limit,
+      ],
     );
   }
 

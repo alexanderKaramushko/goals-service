@@ -43,4 +43,5 @@ export type CancelTargetRepositoryPayload = {
 
 export type GetAllTargetsWithStepsAndRewardsPayload = {
   userId: UserId;
+  limit?: number;
 };

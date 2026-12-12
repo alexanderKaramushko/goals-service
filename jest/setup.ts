@@ -41,13 +41,14 @@ export default async () => {
       secure: true,
     });
 
-    const schemas = SwaggerModule.createDocument(
+    const document = SwaggerModule.createDocument(
       app,
       secureDocumentBuilder.build(),
       {
         include: [TargetsModule, StepsModule, RewardsModule],
       },
-    ).components?.schemas;
+    );
+    const schemas = document.components?.schemas;
 
     const mocksDir = join(
       process.cwd(),
@@ -57,7 +58,7 @@ export default async () => {
     mkdirSync(mocksDir, { recursive: true });
 
     Object.entries(schemas).forEach(([name, schema]) => {
-      const mock = sample(schema as any, { skipReadOnly: true });
+      const mock = sample(schema as any, { skipReadOnly: true }, document);
       const mockPath = path.join(mocksDir, `${name}.json`);
 
       if (existsSync(mockPath)) {
