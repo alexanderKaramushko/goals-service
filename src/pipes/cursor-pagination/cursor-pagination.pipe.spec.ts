@@ -38,14 +38,17 @@ describe('CursorPaginationPipe', () => {
     await expect(result).rejects.toThrow('Ошибка парсинга данных курсора:');
   });
 
-  it.each([null, false, 0, ''])(
-    'возвращает undefined для декодированного значения %p',
-    async (value) => {
-      await expect(pipe.transform(encode(value))).resolves.toBeUndefined();
-    },
-  );
-
-  it.each([[], [{ id: '1', createdAt }], 'cursor', 1, true])(
+  it.each([
+    null,
+    false,
+    0,
+    '',
+    [],
+    [{ id: '1', createdAt }],
+    'cursor',
+    1,
+    true,
+  ])(
     'отклоняет декодированное значение неверного формата %p',
     async (value) => {
       const result = pipe.transform(encode(value));
@@ -59,7 +62,7 @@ describe('CursorPaginationPipe', () => {
     'отклоняет объект без полей курсора: %p',
     async (value) => {
       await expect(pipe.transform(encode(value))).rejects.toThrow(
-        new BadRequestException('Курсор должен содержать id и createdAt'),
+        'Ошибка валидации данных курсора:',
       );
     },
   );
@@ -74,6 +77,7 @@ describe('CursorPaginationPipe', () => {
     { id: '1', createdAt },
     { id: '0', createdAt },
     { id: '0042', createdAt },
+    { id: 1.5, createdAt },
     { id: {}, createdAt },
     { id: [], createdAt },
     { id: 1, createdAt: '' },

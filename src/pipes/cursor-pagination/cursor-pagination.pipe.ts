@@ -1,24 +1,13 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
-import {
-  IsDateString,
-  IsDefined,
-  IsInt,
-  validate,
-  ValidateIf,
-} from 'class-validator';
+import { IsDateString, IsDefined, IsInt, validate } from 'class-validator';
 import { PaginationCursorEntry, PaginationCursorOutput } from './types';
 import { plainToInstance } from 'class-transformer';
 
-const shouldValidateCursor = (data: CursorPaginationDto): boolean =>
-  data.createdAt !== undefined || data.id !== undefined;
-
 class CursorPaginationDto {
-  @ValidateIf(shouldValidateCursor)
   @IsDefined()
   @IsDateString()
   createdAt: string;
 
-  @ValidateIf(shouldValidateCursor)
   @IsDefined()
   @IsInt()
   id: number;
@@ -48,11 +37,7 @@ export class CursorPaginationPipe implements PipeTransform<
       );
     }
 
-    if (!data) {
-      return undefined;
-    }
-
-    if (Array.isArray(data) || typeof data !== 'object') {
+    if (data === null || Array.isArray(data) || typeof data !== 'object') {
       throw new BadRequestException(
         `Невалидный формат данных курсора: ${typeof data}`,
       );
