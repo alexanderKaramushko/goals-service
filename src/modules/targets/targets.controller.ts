@@ -37,7 +37,6 @@ import {
 import { TimezoneInterceptor } from 'src/interceptors/timezone/timezone.interceptor';
 import { CurrentUser } from '../users/users.types';
 import { type PaginationCursorOutput } from 'src/pipes/cursor-pagination/types';
-import { CursorPageResponse } from 'src/types';
 import { CursorPaginationPipe } from 'src/pipes/cursor-pagination/cursor-pagination.pipe';
 
 @UseGuards(AuthGuard)
@@ -66,8 +65,9 @@ export class TargetsController {
 
   @ApiOperation({ summary: 'Все цели текущего пользователя' })
   @ApiResponse({
+    status: 200,
     description: 'Список всех целей текущего пользователя с наградами и шагами',
-    type: [TargetsResponseDto],
+    type: TargetsResponseDto,
   })
   @ApiQuery({
     name: 'cursor',
@@ -86,7 +86,7 @@ export class TargetsController {
     @Request() request: ExpressRequest,
     @Query('cursor', CursorPaginationPipe) cursor: PaginationCursorOutput,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<CursorPageResponse<TargetsResponseDto[]>> {
+  ): Promise<TargetsResponseDto> {
     return this.targetsService.getAllByUserId({
       userId: request.user?.id as string,
       userTimezone: request.userTimezone as string,

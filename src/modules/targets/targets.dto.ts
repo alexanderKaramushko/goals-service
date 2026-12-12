@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsDateString, IsString, IsInt } from 'class-validator';
 import { TargetStatus } from 'src/modules/targets/targets.types';
 import { RewardType } from 'src/modules/rewards/rewards.types';
+import { PageInfoDto } from 'src/types';
 
 export class CreateTargetDto {
   @ApiProperty({ example: 'Составить план питания' })
@@ -87,7 +88,7 @@ export class TargetRewardsDto {
   senderUserId: string;
 }
 
-export class TargetsResponseDto {
+export class TargetResponseDto {
   @ApiProperty({ example: 1 })
   id: number;
 
@@ -146,6 +147,20 @@ export class TargetsResponseDto {
     ],
   })
   rewards: TargetRewardsDto[];
+}
+
+export class TargetsResponseDto {
+  @ApiProperty({
+    type: [TargetResponseDto],
+    description: 'Цели текущей страницы',
+  })
+  pages: TargetResponseDto[];
+
+  @ApiProperty({
+    type: PageInfoDto,
+    description: 'Информация о пагинации',
+  })
+  pageInfo: PageInfoDto;
 }
 
 export class CompleteTargetDto {
