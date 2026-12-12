@@ -1,5 +1,8 @@
 #!/bin/sh
 
+# Выбрасываем ошибку при любой ошибке команды
+set -e
+
 pnpm run --dir . check:lint
 pnpm run --dir . check:types
 pnpm run --dir . test:unit
