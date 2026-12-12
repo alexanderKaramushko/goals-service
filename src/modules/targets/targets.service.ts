@@ -30,6 +30,8 @@ import { TargetWasNotActivatedException } from './exceptions/target-was-not-acti
 import { TargetHasOutdatedStepsException } from './exceptions/target-has-outdated-steps.exception';
 import type { EnvironmentVariables } from 'src/infra/config/config.module';
 import { canAssignReward } from './domain/can-assign-reward';
+import { type PaginationCursorOutput } from 'src/pipes/cursor-pagination/types';
+import { CursorPageResponse } from 'src/types';
 
 @Injectable()
 export class TargetsService {
@@ -72,15 +74,41 @@ export class TargetsService {
     };
   }
 
-  async getAllByUserId(payload: GetTargetsPayload): Promise<TargetListItem[]> {
+  async getAllByUserId(
+    payload: GetTargetsPayload & { cursor: PaginationCursorOutput },
+  ): Promise<CursorPageResponse<TargetListItem[]>> {
+    const { cursor, limit } = payload;
+
+    const limitWithNextTarget = limit + 1;
+
     const targets =
       await this.targetsRepository.getAllByUserIdWithStepsAndRewards({
         userId: payload.userId,
+        cursor,
+        // Запрашиваем запиcи для текущей страницы + запись со следующей страницы для проверки hasNextPage
+        limit: limitWithNextTarget,
       });
 
-    return targets.map((target) =>
-      this.toListItem(target, payload.userTimezone),
-    );
+    const currentPageTargets = targets.slice(0, limit);
+    const lastTarget = currentPageTargets[currentPageTargets.length - 1];
+    const nextCursor = lastTarget
+      ? btoa(
+          JSON.stringify({
+            createdAt: lastTarget.created_at,
+            id: lastTarget.id,
+          }),
+        )
+      : null;
+
+    return {
+      pages: currentPageTargets.map((target) =>
+        this.toListItem(target, payload.userTimezone),
+      ),
+      pageInfo: {
+        hasNextPage: targets.length === limitWithNextTarget,
+        cursor: nextCursor,
+      },
+    };
   }
 
   toListItem(

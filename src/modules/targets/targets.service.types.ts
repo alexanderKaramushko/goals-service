@@ -11,6 +11,7 @@ export type CreateTargetPayload = {
 export type GetTargetsPayload = {
   userId: string;
   userTimezone: string;
+  limit: number;
 };
 
 export type TargetCreatedResponse = {
