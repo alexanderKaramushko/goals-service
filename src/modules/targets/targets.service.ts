@@ -79,14 +79,18 @@ export class TargetsService {
   ): Promise<CursorPageResponse<TargetListItem[]>> {
     const { cursor, limit } = payload;
 
+    const limitWithNextTarget = limit + 1;
+
     const targets =
       await this.targetsRepository.getAllByUserIdWithStepsAndRewards({
         userId: payload.userId,
         cursor,
-        limit,
+        // Запрашиваем запиcи для текущей страницы + запись со следующей страницы для проверки hasNextPage
+        limit: limitWithNextTarget,
       });
 
-    const lastTarget = targets[targets.length - 1];
+    const currentPageTargets = targets.slice(0, limit);
+    const lastTarget = currentPageTargets[currentPageTargets.length - 1];
     const nextCursor = lastTarget
       ? btoa(
           JSON.stringify({
@@ -96,29 +100,12 @@ export class TargetsService {
         )
       : null;
 
-    let nextTargets: TargetRawWithStepsAndRewards[] = [];
-
-    if (lastTarget) {
-      try {
-        nextTargets =
-          await this.targetsRepository.getAllByUserIdWithStepsAndRewards({
-            userId: payload.userId,
-            cursor: {
-              createdAt: lastTarget.created_at,
-              id: lastTarget.id,
-            },
-            limit: 1,
-          });
-        // eslint-disable-next-line no-empty
-      } catch {}
-    }
-
     return {
-      pages: targets.map((target) =>
+      pages: currentPageTargets.map((target) =>
         this.toListItem(target, payload.userTimezone),
       ),
       pageInfo: {
-        hasNextPage: nextTargets.length > 0,
+        hasNextPage: targets.length === limitWithNextTarget,
         cursor: nextCursor,
       },
     };

@@ -21,7 +21,7 @@ class CursorPaginationDto {
   @ValidateIf(shouldValidateCursor)
   @IsDefined()
   @IsNumber()
-  id: string;
+  id: number;
 }
 
 @Injectable()

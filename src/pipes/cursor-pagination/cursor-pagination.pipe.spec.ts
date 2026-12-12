@@ -15,15 +15,12 @@ describe('CursorPaginationPipe', () => {
     await expect(pipe.transform(undefined)).resolves.toBeUndefined();
   });
 
-  it.each(['1', '0', '0042'])(
-    'декодирует курсор и преобразует id %p в число',
-    async (id) => {
-      await expect(pipe.transform(encode({ id, createdAt }))).resolves.toEqual({
-        id: Number(id),
-        createdAt,
-      });
-    },
-  );
+  it.each([1, 0, 42])('декодирует курсор с числовым id %p', async (id) => {
+    await expect(pipe.transform(encode({ id, createdAt }))).resolves.toEqual({
+      id,
+      createdAt,
+    });
+  });
 
   it.each([null, ''])('отклоняет пустой курсор %p', async (value) => {
     await expect(pipe.transform(value as string)).rejects.toThrow(
@@ -68,20 +65,22 @@ describe('CursorPaginationPipe', () => {
   );
 
   it.each([
-    { id: '1' },
+    { id: 1 },
     { createdAt },
     { id: null, createdAt },
-    { id: '1', createdAt: null },
+    { id: 1, createdAt: null },
     { id: '', createdAt },
     { id: 'abc', createdAt },
-    { id: 1, createdAt },
+    { id: '1', createdAt },
+    { id: '0', createdAt },
+    { id: '0042', createdAt },
     { id: {}, createdAt },
     { id: [], createdAt },
-    { id: '1', createdAt: '' },
-    { id: '1', createdAt: 'not-a-date' },
-    { id: '1', createdAt: 123 },
-    { id: '1', createdAt: {} },
-    { id: '1', createdAt: [] },
+    { id: 1, createdAt: '' },
+    { id: 1, createdAt: 'not-a-date' },
+    { id: 1, createdAt: 123 },
+    { id: 1, createdAt: {} },
+    { id: 1, createdAt: [] },
   ])('отклоняет невалидные поля курсора: %p', async (value) => {
     const result = pipe.transform(encode(value));
 
