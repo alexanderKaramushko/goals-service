@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
 import {
   IsDateString,
   IsDefined,
-  IsNumber,
+  IsInt,
   validate,
   ValidateIf,
 } from 'class-validator';
@@ -20,7 +20,7 @@ class CursorPaginationDto {
 
   @ValidateIf(shouldValidateCursor)
   @IsDefined()
-  @IsNumber()
+  @IsInt()
   id: number;
 }
 
