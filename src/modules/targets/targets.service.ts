@@ -119,7 +119,7 @@ export class TargetsService {
       ),
       pageInfo: {
         hasNextPage: nextTargets.length > 0,
-        paginationCursor: nextCursor,
+        cursor: nextCursor,
       },
     };
   }

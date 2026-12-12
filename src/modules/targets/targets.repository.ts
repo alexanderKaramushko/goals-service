@@ -76,7 +76,7 @@ export class TargetsRepository {
           t.should_be_completed_at::text AS should_be_completed_at,
           t.completed_at::text AS completed_at,
           t.cancelled_at,
-          t.created_at,
+          t.created_at::text as created_at,
           t.updated_at,
           t.result_comment,
           t.can_assign_reward,
@@ -117,6 +117,7 @@ export class TargetsRepository {
           ) AS rewards
         FROM cursor_targets t
         ORDER BY t.created_at DESC, t.id DESC
+        LIMIT $4
       `,
       [
         payload.userId,

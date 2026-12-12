@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
   Param,
@@ -30,6 +31,7 @@ import {
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
 } from '@nestjs/swagger';
 import { TimezoneInterceptor } from 'src/interceptors/timezone/timezone.interceptor';
@@ -67,17 +69,29 @@ export class TargetsController {
     description: 'Список всех целей текущего пользователя с наградами и шагами',
     type: [TargetsResponseDto],
   })
+  @ApiQuery({
+    name: 'cursor',
+    required: false,
+    type: String,
+    description:
+      'Курсор пагинации: JSON с createdAt и id, закодированный в Base64',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    schema: { type: 'integer', default: 10 },
+  })
   @Get('get-all-own')
   getAllOwn(
     @Request() request: ExpressRequest,
-    @Query(new CursorPaginationPipe()) paginationCursor: PaginationCursorOutput,
-    @Query('limit', ParseIntPipe) limit: number | undefined,
+    @Query('cursor', CursorPaginationPipe) cursor: PaginationCursorOutput,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
   ): Promise<CursorPageResponse<TargetsResponseDto[]>> {
     return this.targetsService.getAllByUserId({
       userId: request.user?.id as string,
       userTimezone: request.userTimezone as string,
-      cursor: paginationCursor,
-      limit: limit ?? 10,
+      cursor,
+      limit,
     });
   }
 

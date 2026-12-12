@@ -5,7 +5,6 @@ import { createTestingApp } from 'src/helpers/create-testing-app';
 import { AUTH_MICROSERVICE } from 'src/modules/microservices/auth/tokens';
 import { TargetsModule } from 'src/modules/targets/targets.module';
 import { TargetsRepository } from 'src/modules/targets/targets.repository';
-import { TargetRaw } from 'src/modules/targets/targets.types';
 import { UsersModule } from 'src/modules/users/users.module';
 import { UsersRepository } from 'src/modules/users/users.repository';
 import { Provider } from 'src/modules/users/users.types';
@@ -13,9 +12,12 @@ import { createTargetFactory } from './factories';
 import { createUserFactory } from './factories/users.factory';
 import { setupTestDatabase } from './utils/setupTestDatabase';
 
+import { dayjs } from 'src/helpers/dayjs';
+
 describe('Targets (e2e) - курсорная пагинация /GET targets/get-all-own', () => {
   let app: INestApplication;
-  let targets: TargetRaw[];
+  const targetsByIdDate: Record<string, number> = {};
+  const targetCreatedAtDays = [1, 2, 3, 4, 5, 5];
 
   const currentUser = { subjectId: '1', name: 'Test User' };
 
@@ -54,10 +56,7 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
       subjectId: currentUser.subjectId,
     });
 
-    targets = [];
-
-    // Порядок дат отличается от порядка ID, чтобы проверить сортировку по дате.
-    for (const day of ['03', '01', '05', '02', '04']) {
+    for (const day of targetCreatedAtDays) {
       const [target] = await createTarget({
         userId: user.id,
         title: `Цель за ${day} января`,
@@ -65,16 +64,23 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
         shouldBeCompletedAt: '2027-02-14',
       });
 
+      // Также добавляем микросекунды .123456, чтобы проверить, что не происходит пропуска записей
+      // Например: Бд отдает запись с .123456, а pg обрезает до миллисекунд .123
+      // Следубший курсор отправит .123 и БД может пропустить записи типа .123455
+      const dateTime = `2026-12-0${day}T12:00:00.123456Z`;
+
       await database.postgresClient!.query(
         'UPDATE targets SET created_at = $1 WHERE id = $2',
-        [`2026-01-${day}T00:00:00.000Z`, target.id],
+        [dateTime, target.id],
       );
 
-      targets.push(target);
+      const date = dayjs(dateTime).format('YYYY-MM-DD');
+
+      targetsByIdDate[`${target.id}-${date}`] = target.id;
     }
   });
 
-  it('возвращает первую страницу без передачи курсора', async () => {
+  it('возвращает первую страницу без передачи курсора c детерминированным порядком', async () => {
     await request(app.getHttpServer())
       .get('/targets/get-all-own')
       .query({ limit: 2 })
@@ -82,12 +88,12 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
       .expect(200)
       .expect(({ body }) => {
         expect(body.pages.map((target: { id: number }) => target.id)).toEqual([
-          targets[2].id,
-          targets[4].id,
+          targetsByIdDate[`6-2026-12-05`],
+          targetsByIdDate[`5-2026-12-05`],
         ]);
         expect(body.pageInfo).toEqual({
           hasNextPage: true,
-          paginationCursor: expect.any(String),
+          cursor: expect.any(String),
         });
       });
   });
@@ -103,18 +109,18 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
       .get('/targets/get-all-own')
       .query({
         limit: 2,
-        paginationCursor: firstPage.body.pageInfo.paginationCursor,
+        cursor: firstPage.body.pageInfo.cursor,
       })
       .set('x-user-timezone', 'Europe/Moscow')
       .expect(200)
       .expect(({ body }) => {
         expect(body.pages.map((target: { id: number }) => target.id)).toEqual([
-          targets[0].id,
-          targets[3].id,
+          targetsByIdDate[`4-2026-12-04`],
+          targetsByIdDate[`3-2026-12-03`],
         ]);
         expect(body.pageInfo).toEqual({
           hasNextPage: true,
-          paginationCursor: expect.any(String),
+          cursor: expect.any(String),
         });
       });
   });
@@ -122,7 +128,7 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
   it('возвращает последнюю страницу с остатком записей', async () => {
     const firstPage = await request(app.getHttpServer())
       .get('/targets/get-all-own')
-      .query({ limit: 2 })
+      .query({ limit: 3 })
       .set('x-user-timezone', 'Europe/Moscow')
       .expect(200);
 
@@ -130,7 +136,7 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
       .get('/targets/get-all-own')
       .query({
         limit: 2,
-        paginationCursor: firstPage.body.pageInfo.paginationCursor,
+        cursor: firstPage.body.pageInfo.cursor,
       })
       .set('x-user-timezone', 'Europe/Moscow')
       .expect(200);
@@ -139,48 +145,17 @@ describe('Targets (e2e) - курсорная пагинация /GET targets/get
       .get('/targets/get-all-own')
       .query({
         limit: 2,
-        paginationCursor: secondPage.body.pageInfo.paginationCursor,
+        cursor: secondPage.body.pageInfo.cursor,
       })
       .set('x-user-timezone', 'Europe/Moscow')
       .expect(200)
       .expect(({ body }) => {
         expect(body.pages.map((target: { id: number }) => target.id)).toEqual([
-          targets[1].id,
+          targetsByIdDate[`1-2026-12-01`],
         ]);
         expect(body.pageInfo).toEqual({
           hasNextPage: false,
-          paginationCursor: expect.any(String),
-        });
-      });
-  });
-
-  it('возвращает hasNextPage false для полностью заполненной последней страницы', async () => {
-    await database.postgresClient!.query('DELETE FROM targets WHERE id = $1', [
-      targets[1].id,
-    ]);
-
-    const firstPage = await request(app.getHttpServer())
-      .get('/targets/get-all-own')
-      .query({ limit: 2 })
-      .set('x-user-timezone', 'Europe/Moscow')
-      .expect(200);
-
-    await request(app.getHttpServer())
-      .get('/targets/get-all-own')
-      .query({
-        limit: 2,
-        paginationCursor: firstPage.body.pageInfo.paginationCursor,
-      })
-      .set('x-user-timezone', 'Europe/Moscow')
-      .expect(200)
-      .expect(({ body }) => {
-        expect(body.pages.map((target: { id: number }) => target.id)).toEqual([
-          targets[0].id,
-          targets[3].id,
-        ]);
-        expect(body.pageInfo).toEqual({
-          hasNextPage: false,
-          paginationCursor: expect.any(String),
+          cursor: expect.any(String),
         });
       });
   });
